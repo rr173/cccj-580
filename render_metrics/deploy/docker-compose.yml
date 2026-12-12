@@ -1,0 +1,166 @@
+# Acceptance topology: every role runs in its own container.
+#
+#   gen-a-1, gen-a-2 : old batch render service instances
+#   gen-b-1, gen-b-2 : new batch render service instances (overlapping start)
+#   aggregator       : scrape endpoint with generation-aware aggregation
+#   scraper          : independent scrape client (polls /metrics, writes trail)
+#   loadgen-a/b      : independent render-request clients
+#
+# All containers mount the same shared volume; each service instance gets its
+# own metrics subdirectory, so identical local PIDs across containers never
+# collide.  The orchestration script (docker_acceptance.sh) drives rollover.
+name: render-rollover
+
+x-service-common: &service-common
+  build:
+    context: ../..
+    dockerfile: render_metrics/deploy/Dockerfile
+  volumes:
+    - shared:/srv/shared
+  environment:
+    PROMETHEUS_CLIENT_PATH: /opt/prometheus_client
+    RENDER_METRICS_PATH: /opt/render_metrics
+  restart: "no"
+
+services:
+  aggregator:
+    <<: *service-common
+    command:
+      - render/aggregator.py
+      - --metrics-root
+      - /srv/shared/metrics
+      - --port
+      - "9100"
+      - --stale-after
+      - "2.5"
+    ports:
+      - "9100:9100"
+
+  gen-a-1:
+    <<: *service-common
+    environment:
+      PROMETHEUS_CLIENT_PATH: /opt/prometheus_client
+      RENDER_METRICS_PATH: /opt/render_metrics
+      # On graceful shutdown, in-flight jobs are redirected to gen-b so the
+      # new batch finishes and counts them exactly once.
+      RENDER_TAKEOVER_GENERATION: gen-b
+    command:
+      - render/service.py
+      - --metrics-root
+      - /srv/shared/metrics
+      - --queue-root
+      - /srv/shared/queue
+      - --generation
+      - gen-a
+      - --instance-id
+      - gen-a-1
+      - --workers
+      - "2"
+      - --heartbeat-interval
+      - "0.5"
+
+  gen-a-2:
+    <<: *service-common
+    environment:
+      PROMETHEUS_CLIENT_PATH: /opt/prometheus_client
+      RENDER_METRICS_PATH: /opt/render_metrics
+      RENDER_TAKEOVER_GENERATION: gen-b
+    command:
+      - render/service.py
+      - --metrics-root
+      - /srv/shared/metrics
+      - --queue-root
+      - /srv/shared/queue
+      - --generation
+      - gen-a
+      - --instance-id
+      - gen-a-2
+      - --workers
+      - "2"
+      - --heartbeat-interval
+      - "0.5"
+
+  gen-b-1:
+    <<: *service-common
+    command:
+      - render/service.py
+      - --metrics-root
+      - /srv/shared/metrics
+      - --queue-root
+      - /srv/shared/queue
+      - --generation
+      - gen-b
+      - --instance-id
+      - gen-b-1
+      - --workers
+      - "2"
+      - --heartbeat-interval
+      - "0.5"
+    profiles: ["gen-b"]
+
+  gen-b-2:
+    <<: *service-common
+    command:
+      - render/service.py
+      - --metrics-root
+      - /srv/shared/metrics
+      - --queue-root
+      - /srv/shared/queue
+      - --generation
+      - gen-b
+      - --instance-id
+      - gen-b-2
+      - --workers
+      - "2"
+      - --heartbeat-interval
+      - "0.5"
+    profiles: ["gen-b"]
+
+  loadgen-a:
+    <<: *service-common
+    command:
+      - clients/load_client.py
+      - --queue-root
+      - /srv/shared/queue
+      - --generation
+      - gen-a
+      - --count
+      - "12"
+      - --duration
+      - "0.25"
+      - --interval
+      - "0.4"
+    profiles: ["loadgen"]
+
+  loadgen-b:
+    <<: *service-common
+    command:
+      - clients/load_client.py
+      - --queue-root
+      - /srv/shared/queue
+      - --generation
+      - gen-b
+      - --count
+      - "10"
+      - --duration
+      - "1.0"
+      - --interval
+      - "0.5"
+    profiles: ["loadgen"]
+
+  scraper:
+    <<: *service-common
+    command:
+      - clients/scrape_client.py
+      - --url
+      - http://aggregator:9100/metrics
+      - --interval
+      - "0.5"
+      - --duration
+      - "120"
+      - --trail
+      - /srv/shared/trail/scrape.jsonl
+    profiles: ["scraper"]
+
+volumes:
+  shared:
