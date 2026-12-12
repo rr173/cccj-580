@@ -1,0 +1,104 @@
+{
+  "tape_path": "/workspace/tapes_data_small/acceptance.bin",
+  "body_bytes": 119361,
+  "frame_count": 22,
+  "total_generated_samples": 11000,
+  "corrupted_frame_ordinal": 12,
+  "legal_frames_after_corrupt": 9,
+  "overlap_series": [
+    {
+      "series_index": 0,
+      "duplicate_timestamp": 1700005492241,
+      "conflict_timestamp": 1700012740781
+    },
+    {
+      "series_index": 1,
+      "duplicate_timestamp": 1700005255686,
+      "conflict_timestamp": 1700012544150
+    }
+  ],
+  "second_query_index": 1,
+  "special_bits": {
+    "stale_nan": 9221120237041090562,
+    "negative_zero": 9223372036854775808,
+    "payload_nan": 9221120237041090731
+  },
+  "series": [
+    {
+      "labels": [
+        [
+          "__name__",
+          "probe_latency_seconds"
+        ],
+        [
+          "instance",
+          "host-00.example.test"
+        ],
+        [
+          "zone",
+          "a"
+        ]
+      ],
+      "sample_count": 2000,
+      "first_ts": 1700000000000,
+      "last_ts": 1700030544984,
+      "query_index": 0
+    },
+    {
+      "labels": [
+        [
+          "__name__",
+          "probe_latency_seconds"
+        ],
+        [
+          "instance",
+          "host-01.example.test"
+        ],
+        [
+          "zone",
+          "b"
+        ]
+      ],
+      "sample_count": 2000,
+      "first_ts": 1700000000000,
+      "last_ts": 1700028909237,
+      "query_index": 0
+    },
+    {
+      "labels": [
+        [
+          "__name__",
+          "probe_latency_seconds"
+        ],
+        [
+          "instance",
+          "host-02.example.test"
+        ],
+        [
+          "zone",
+          "a"
+        ]
+      ],
+      "sample_count": 2000,
+      "first_ts": 1700000000000,
+      "last_ts": 1700028863004,
+      "query_index": 0
+    },
+    {
+      "labels": [
+        [
+          "__name__",
+          "probe_latency_seconds"
+        ],
+        [
+          "instance",
+          "host-other"
+        ]
+      ],
+      "sample_count": 5000,
+      "first_ts": 1700000000000,
+      "last_ts": 1700060652665,
+      "query_index": 1
+    }
+  ]
+}
